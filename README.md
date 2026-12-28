@@ -5,6 +5,7 @@ Static portfolio website for the **BlackbirdWorks** GitHub organization, publish
 ## Structure
 
 - `site/` — Static HTML, CSS, JavaScript, SVG favicon, `CNAME`, and `.nojekyll` published directly to GitHub Pages.
+- `site/docs/` — Dedicated static documentation pages for library and CLI repositories (`gocover-cobertura`, `gopowerwall`, `huma-middleware`, `loki-prune`, and `toolkit`).
 - `.github/workflows/deploy.yml` — GitHub Actions workflow that uploads `site/` and deploys it to GitHub Pages on pushes to `main`.
 
 ## Local Preview

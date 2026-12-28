@@ -114,7 +114,10 @@
         <a href="https://github.com/BlackbirdWorks/toolkit" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
           GitHub Repo <span class="visually-hidden">for toolkit</span>
         </a>
-        <a href="https://github.com/BlackbirdWorks/toolkit/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+        <a href="https://pkg.go.dev/github.com/blackbirdworks/toolkit" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+          Go Docs (pkg.go.dev) <span class="visually-hidden">for toolkit</span>
+        </a>
+        <a href="https://github.com/BlackbirdWorks/toolkit/releases" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
           Releases <span class="visually-hidden">for toolkit</span>
         </a>
       </div>
@@ -125,11 +128,14 @@
       <div class="snippet-box">
         <div class="snippet-header">
           <span id="toolkit-install-label" class="snippet-label">Local CLI / Actions</span>
-          <button type="button" class="copy-btn" data-copy="go build -trimpath -o bin/toolkit ./cmd/toolkit">
-            Copy <span class="visually-hidden">toolkit build command</span>
+          <button type="button" class="copy-btn" data-copy="go install github.com/blackbirdworks/toolkit/cmd/toolkit@latest">
+            Copy <span class="visually-hidden">toolkit install command</span>
           </button>
         </div>
-        <pre role="region" aria-labelledby="toolkit-install-label" tabindex="0"><code># Build locally
+        <pre role="region" aria-labelledby="toolkit-install-label" tabindex="0"><code># Install CLI
+go install github.com/blackbirdworks/toolkit/cmd/toolkit@latest
+
+# Or build locally
 go build -trimpath -o bin/toolkit ./cmd/toolkit
 
 # Pinned GitHub Actions usage with checksum verification
@@ -199,7 +205,7 @@ go build -trimpath -o bin/toolkit ./cmd/toolkit
             </tr>
             <tr>
               <td><code>BlackbirdWorks/toolkit/actions/*</code></td>
-              <td>Composite actions: <code>setup</code>, <code>ci-ok</code>, <code>coverage</code>, <code>coverage-merge</code>, <code>shard</code>, <code>release-plan</code>, <code>dependabot-safe</code>, <code>fuzz-plan</code>, <code>cache-cleanup</code>, <code>setup-go-env</code>.</td>
+              <td>Composite actions: <code>cache-cleanup</code>, <code>ci-ok</code>, <code>coverage</code>, <code>coverage-merge</code>, <code>dependabot-safe</code>, <code>docker-pull</code>, <code>fuzz-plan</code>, <code>pr-comment</code>, <code>release-plan</code>, <code>retry</code>, <code>setup</code>, <code>setup-go-env</code>, <code>shard</code>, <code>tool-install</code>.</td>
             </tr>
           </tbody>
         </table>

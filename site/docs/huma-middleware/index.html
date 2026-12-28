@@ -208,21 +208,25 @@
       <div class="snippet-box">
         <div class="snippet-header">
           <span id="huma-example-label" class="snippet-label">Go</span>
-          <button type="button" class="copy-btn" data-copy="api.UseMiddleware(tracing.New(), recovery.New(), logging.New(), accesslog.New(), compression.New(), nosniff.New())">
+          <button type="button" class="copy-btn" data-copy="api.UseMiddleware(tracing.New(), logging.New(), accesslog.New(), recovery.New(api), compress, nosniff.New())">
             Copy <span class="visually-hidden">huma-middleware usage snippet</span>
           </button>
         </div>
         <pre role="region" aria-labelledby="huma-example-label" tabindex="0"><code>mux := http.NewServeMux()
 api := humago.New(mux, huma.DefaultConfig("example", "1.0.0"))
+compress, err := compression.New()
+if err != nil {
+  log.Fatal(err)
+}
 api.UseMiddleware(
   tracing.New(tracing.WithSkipPaths("/healthz")),
-  recovery.New(),
   logging.New(),
   accesslog.New(),
-  compression.New(),
+  recovery.New(api),
+  compress,
   nosniff.New(),
 )
-handler := cleanpath.Handler(mux) // wrap before routing</code></pre>
+handler := cleanpath.Handler()(mux) // wrap before routing</code></pre>
       </div>
     </section>
 

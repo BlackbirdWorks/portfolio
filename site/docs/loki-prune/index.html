@@ -128,11 +128,11 @@
       <div class="snippet-box">
         <div class="snippet-header">
           <span id="loki-install-label" class="snippet-label">Go / Docker</span>
-          <button type="button" class="copy-btn" data-copy="go install github.com/blackbirdworks/loki-prune/cmd/loki-prune@latest">
+          <button type="button" class="copy-btn" data-copy="go install github.com/blackbirdworks/loki-prune@latest">
             Copy <span class="visually-hidden">loki-prune install command</span>
           </button>
         </div>
-        <pre role="region" aria-labelledby="loki-install-label" tabindex="0"><code>go install github.com/blackbirdworks/loki-prune/cmd/loki-prune@latest
+        <pre role="region" aria-labelledby="loki-install-label" tabindex="0"><code>go install github.com/blackbirdworks/loki-prune@latest
 # or Docker:
 docker pull ghcr.io/blackbirdworks/loki-prune:latest</code></pre>
       </div>
@@ -151,8 +151,8 @@ docker pull ghcr.io/blackbirdworks/loki-prune:latest</code></pre>
           </thead>
           <tbody>
             <tr>
-              <td><code>--config &lt;path&gt;</code></td>
-              <td>Path to the YAML quota and Loki coordination configuration file.</td>
+              <td><code>-c, --config &lt;path&gt;</code></td>
+              <td>Path to the YAML quota and Loki coordination configuration file (default <code>loki-prune.yaml</code>).</td>
             </tr>
             <tr>
               <td><code>--mode poll</code></td>
@@ -169,6 +169,10 @@ docker pull ghcr.io/blackbirdworks/loki-prune:latest</code></pre>
             <tr>
               <td><code>--dry-run</code></td>
               <td>Report planned rotations, compressions, and prunes without modifying files.</td>
+            </tr>
+            <tr>
+              <td><code>-v, --version</code></td>
+              <td>Print version and exit.</td>
             </tr>
           </tbody>
         </table>
