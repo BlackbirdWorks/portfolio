@@ -26,10 +26,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=10">
-  <script type="module" src="./app.js?v=10"></script>
+  <link rel="stylesheet" href="./styles.css?v=11">
+  <script type="module" src="./app.js?v=11"></script>
 </head>
 <body>
+  <canvas id="aero-canvas" class="aero-canvas" aria-hidden="true"></canvas>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -107,8 +108,6 @@
 
   <main id="top">
     <section class="hero">
-      <canvas id="aero-canvas" class="aero-canvas" aria-hidden="true"></canvas>
-
       <div class="container hero-inner">
         <div class="hero-copy">
           <p class="eyebrow">Open-Source Engineering &middot; Go &amp; Rust</p>
@@ -191,7 +190,7 @@
                 <ul role="list" class="badge-list">
                   <li><span class="badge badge-accent">Flagship</span></li>
                   <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                  <li><span class="badge badge-version">v1.10.10</span></li>
+                  <li><span class="badge badge-version" data-repo-version="gopherstack">v1.10.10</span></li>
                   <li><span class="badge badge-live">Live Docs</span></li>
                 </ul>
                 <span class="star-pill" aria-label="GitHub stars">
@@ -260,7 +259,7 @@
                 <ul role="list" class="badge-list">
                   <li><span class="badge badge-accent">Flagship</span></li>
                   <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                  <li><span class="badge badge-version">v1.16.0</span></li>
+                  <li><span class="badge badge-version" data-repo-version="semaphore">v1.16.0</span></li>
                   <li><span class="badge badge-live">Live Docs</span></li>
                 </ul>
                 <span class="star-pill" aria-label="GitHub stars">
@@ -306,7 +305,7 @@
                 <ul role="list" class="badge-list">
                   <li><span class="badge badge-accent">Flagship</span></li>
                   <li><span class="badge badge-lang"><span class="lang-dot lang-dot--rust" aria-hidden="true"></span>Rust</span></li>
-                  <li><span class="badge badge-version">v0.4.0</span></li>
+                  <li><span class="badge badge-version" data-repo-version="semaffore">v0.4.0</span></li>
                   <li><span class="badge badge-live">Live Docs</span></li>
                 </ul>
                 <span class="star-pill" aria-label="GitHub stars">
@@ -412,7 +411,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v1.10.10</span></li>
+                <li><span class="badge badge-version" data-repo-version="gopherstack">v1.10.10</span></li>
                 <li><span class="badge badge-live">Live Docs</span></li>
               </ul>
             </header>
@@ -463,7 +462,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v1.16.0</span></li>
+                <li><span class="badge badge-version" data-repo-version="semaphore">v1.16.0</span></li>
                 <li><span class="badge badge-live">Live Docs</span></li>
               </ul>
             </header>
@@ -511,7 +510,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--rust" aria-hidden="true"></span>Rust</span></li>
-                <li><span class="badge badge-version">v0.4.0</span></li>
+                <li><span class="badge badge-version" data-repo-version="semaffore">v0.4.0</span></li>
                 <li><span class="badge badge-live">Live Docs</span></li>
               </ul>
             </header>
@@ -560,7 +559,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v0.7.0</span></li>
+                <li><span class="badge badge-version" data-repo-version="huma-middleware">v0.7.0</span></li>
               </ul>
             </header>
 
@@ -612,7 +611,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v0.2.5</span></li>
+                <li><span class="badge badge-version" data-repo-version="toolkit">v0.2.5</span></li>
               </ul>
             </header>
 
@@ -663,7 +662,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v0.2.12</span></li>
+                <li><span class="badge badge-version" data-repo-version="gopowerwall">v0.2.12</span></li>
               </ul>
             </header>
 
@@ -714,7 +713,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v1.2.7</span></li>
+                <li><span class="badge badge-version" data-repo-version="loki-prune">v1.2.7</span></li>
               </ul>
             </header>
 
@@ -765,7 +764,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-origin">Original</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--js" aria-hidden="true"></span>JavaScript</span></li>
-                <li><span class="badge badge-version">v1.0.1</span></li>
+                <li><span class="badge badge-version" data-repo-version="bswn-cast-receiver">v1.0.1</span></li>
                 <li><span class="badge badge-live">Google Play</span></li>
               </ul>
             </header>
@@ -814,7 +813,7 @@
               <ul role="list" class="badge-list">
                 <li><span class="badge badge-fork">Maintained Fork</span></li>
                 <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-                <li><span class="badge badge-version">v2.1.1</span></li>
+                <li><span class="badge badge-version" data-repo-version="gocover-cobertura">v2.1.1</span></li>
               </ul>
             </header>
 

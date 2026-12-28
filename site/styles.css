@@ -546,13 +546,18 @@ body {
 }
 
 .aero-canvas {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
+  inline-size: 100vw;
+  block-size: 100dvb;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.92;
+}
+
+main,
+.site-footer {
+  position: relative;
+  z-index: 1;
 }
 
 .hero-inner {
@@ -1627,6 +1632,184 @@ h1 {
   gap: 0.75rem;
   padding-block-start: 1.5rem;
   border-block-start: 1px solid var(--border);
+}
+
+/* Live README Source Bar, TOC & Rendered Markdown */
+.doc-source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.doc-source-bar a {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+.doc-source-bar a:hover {
+  text-decoration: underline;
+}
+
+.doc-toc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 0.45rem 0.6rem;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.doc-toc-title {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-inline-end: 0.25rem;
+}
+
+.doc-toc-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doc-toc-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.16rem;
+  padding-inline: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.doc-toc-nav a:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.doc-readme {
+  display: grid;
+  gap: 1.15rem;
+  min-inline-size: 0;
+}
+
+.doc-readme h2 {
+  margin-block-start: 1.25rem;
+  padding-block-end: 0.45rem;
+  border-block-end: 1px solid var(--border);
+  font-size: 1.4rem;
+  scroll-margin-block-start: 5rem;
+}
+
+.doc-readme h3 {
+  margin-block-start: 0.85rem;
+  font-size: 1.12rem;
+  scroll-margin-block-start: 5rem;
+}
+
+.doc-readme h4 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.doc-readme p {
+  margin: 0;
+  color: var(--text-muted);
+  max-inline-size: 74ch;
+}
+
+.doc-readme a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.doc-readme code:not(pre code) {
+  padding-block: 0.06rem;
+  padding-inline: 0.32rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-subtle);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+}
+
+.doc-readme ul,
+.doc-readme ol {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+  display: grid;
+  gap: 0.4rem;
+  color: var(--text-muted);
+}
+
+.doc-readme li strong {
+  color: var(--text);
+}
+
+.doc-readme hr {
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  margin-block: 0.5rem;
+}
+
+.doc-readme blockquote {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.doc-callout {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-elevated);
+}
+
+.doc-callout--note,
+.doc-callout--tip {
+  border-inline-start-color: var(--accent-teal);
+}
+
+.doc-callout-title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doc-readme img {
+  max-inline-size: 100%;
+  height: auto;
+  border-radius: var(--radius-xs);
 }
 
 .doc-siblings h2 {

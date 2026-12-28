@@ -1,8 +1,11 @@
 const STORAGE_KEY = "color-scheme";
 const MOTION_KEY = "bbw_motion_pref";
 const GITHUB_ORG_REPOS_URL = "https://api.github.com/orgs/BlackbirdWorks/repos?per_page=100&type=public";
-const STATS_CACHE_KEY = "bbw_repo_stats_v2";
+const STATS_CACHE_KEY = "bbw_repo_stats_v3";
 const STATS_TTL_MS = 15 * 60 * 1000;
+const VERSIONS_CACHE_KEY = "bbw_repo_versions_v1";
+const VERSIONS_TTL_MS = 30 * 60 * 1000;
+const README_TTL_MS = 15 * 60 * 1000;
 
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -34,6 +37,28 @@ function setStoredValue(key, value) {
     }
   } catch {
     // Ignore storage failures when site data is blocked.
+  }
+}
+
+function getSessionJSON(key, ttlMs) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.ts === "number" && Date.now() - parsed.ts < ttlMs) {
+      return parsed.data;
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+  return null;
+}
+
+function setSessionJSON(key, data) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // Ignore quota or privacy errors.
   }
 }
 
@@ -134,17 +159,16 @@ function initMotionToggle() {
   });
 }
 
+// Full-page viewport-locked 48px grid-aligned square-pixel repulsion field
 function initPixelField() {
   const canvas = document.getElementById("aero-canvas");
-  const hero = canvas ? canvas.closest(".hero") : null;
-  if (!canvas || !hero) return;
-
+  if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
   const GRID = 48;
   const FIELD_RADIUS = 180;
-  const MAX_PUSH = 28;
+  const MAX_PUSH = 26;
 
   let width = 0;
   let height = 0;
@@ -153,90 +177,70 @@ function initPixelField() {
 
   const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
   const shockwaves = [];
-  let nodes = [];
+  // Sparse map of displaced/energized document-space nodes: "col,row" -> { dx, dy, vx, vy, energy }
+  const activeNodes = new Map();
 
   function readPalette() {
     const light = getResolvedTheme() === "light";
     return light
       ? {
-          // Dark-ink variant on warm blueprint paper
-          rest: "rgba(17, 22, 29, 0.26)",
-          mid: "rgba(17, 22, 29, 0.72)",
-          hot: "rgba(17, 22, 29, 0.95)",
-          anchor: "rgba(180, 83, 9, 0.35)",
-          wave: "rgba(17, 22, 29, 0.48)",
+          rest: "rgba(17, 22, 29, 0.24)",
+          mid: "rgba(17, 22, 29, 0.68)",
+          hot: "rgba(17, 22, 29, 0.94)",
+          anchor: "rgba(180, 83, 9, 0.38)",
+          wave: "rgba(17, 22, 29, 0.42)",
         }
       : {
-          rest: "rgba(147, 161, 176, 0.28)",
+          rest: "rgba(147, 161, 176, 0.26)",
           mid: "rgba(45, 212, 191, 0.85)",
-          hot: "rgba(245, 158, 11, 0.98)",
-          anchor: "rgba(147, 161, 176, 0.22)",
-          wave: "rgba(245, 158, 11, 0.45)",
+          hot: "rgba(245, 158, 11, 0.96)",
+          anchor: "rgba(147, 161, 176, 0.24)",
+          wave: "rgba(245, 158, 11, 0.42)",
         };
   }
 
   let palette = readPalette();
 
-  function buildField() {
-    nodes = [];
-    const heroRect = hero.getBoundingClientRect();
-    const originX = heroRect.left + window.scrollX;
-    const originY = heroRect.top + window.scrollY;
-    const offsetX = (GRID - (Math.round(originX) % GRID) + GRID) % GRID;
-    const offsetY = (GRID - (Math.round(originY) % GRID) + GRID) % GRID;
-
-    const cols = Math.ceil(width / GRID) + 1;
-    const rows = Math.ceil(height / GRID) + 1;
-
-    for (let r = -1; r <= rows; r += 1) {
-      for (let c = -1; c <= cols; c += 1) {
-        const ox = offsetX + c * GRID + 0.5;
-        const oy = offsetY + r * GRID + 0.5;
-        if (ox < -GRID || ox > width + GRID || oy < -GRID || oy > height + GRID) continue;
-        nodes.push({
-          ox,
-          oy,
-          x: ox,
-          y: oy,
-          vx: 0,
-          vy: 0,
-          energy: 0,
-        });
-      }
-    }
-  }
-
   function resize() {
-    const rect = hero.getBoundingClientRect();
-    width = Math.max(1, Math.floor(rect.width));
-    height = Math.max(1, Math.floor(rect.height));
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    buildField();
     drawFrame(false);
+  }
+
+  function getOrCreateNode(key) {
+    let n = activeNodes.get(key);
+    if (!n) {
+      n = { dx: 0, dy: 0, vx: 0, vy: 0, energy: 0 };
+      activeNodes.set(key, n);
+    }
+    return n;
   }
 
   function drawFrame(advance) {
     ctx.clearRect(0, 0, width, height);
+    const scrollY = window.scrollY;
+    const scrollX = window.scrollX;
 
     if (advance) {
-      pointer.vx *= 0.85;
-      pointer.vy *= 0.85;
+      pointer.vx *= 0.84;
+      pointer.vy *= 0.84;
     }
 
-    let moving = pointer.active || shockwaves.length > 0;
+    let moving = shockwaves.length > 0;
 
-    // Expanding shockwave rings
+    // Expanding shockwave rings (document space so they scroll naturally with the page)
     for (let i = shockwaves.length - 1; i >= 0; i -= 1) {
       const w = shockwaves[i];
       if (advance) {
         w.r += w.speed;
-        w.alpha *= 0.962;
+        w.alpha *= 0.96;
       }
       ctx.beginPath();
-      ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+      ctx.arc(w.x - scrollX, w.y - scrollY, w.r, 0, Math.PI * 2);
       ctx.strokeStyle = palette.wave;
       ctx.globalAlpha = w.alpha;
       ctx.lineWidth = 1.5;
@@ -247,86 +251,137 @@ function initPixelField() {
     }
     ctx.globalAlpha = 1;
 
-    // Grid-joint square pixels with 2D spring-damper repulsion
-    const stiffness = 0.16;
-    const damping = 0.76;
+    const minCol = Math.floor(scrollX / GRID) - 1;
+    const maxCol = Math.ceil((scrollX + width) / GRID) + 1;
+    const minRow = Math.floor(scrollY / GRID) - 1;
+    const maxRow = Math.ceil((scrollY + height) / GRID) + 1;
 
-    for (const n of nodes) {
-      let targetX = n.ox;
-      let targetY = n.oy;
-      let targetEnergy = 0;
+    const pointerDocX = pointer.x + scrollX;
+    const pointerDocY = pointer.y + scrollY;
 
-      if (pointer.active && advance) {
-        const dx = n.ox - pointer.x;
-        const dy = n.oy - pointer.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < FIELD_RADIUS && dist > 0.5) {
-          const t = 1 - dist / FIELD_RADIUS;
-          const f = t * t;
-          const push = f * MAX_PUSH;
-          const nx = dx / dist;
-          const ny = dy / dist;
-          targetX += nx * push;
-          targetY += ny * push;
-          n.vx += pointer.vx * f * 0.03;
-          n.vy += pointer.vy * f * 0.03;
-          targetEnergy = Math.min(1, f * 1.4);
+    // Step physics for pointer-influenced and shockwave-influenced nodes
+    if (advance && isMotionAllowed()) {
+      if (pointer.active) {
+        const pMinC = Math.floor((pointerDocX - FIELD_RADIUS) / GRID);
+        const pMaxC = Math.ceil((pointerDocX + FIELD_RADIUS) / GRID);
+        const pMinR = Math.floor((pointerDocY - FIELD_RADIUS) / GRID);
+        const pMaxR = Math.ceil((pointerDocY + FIELD_RADIUS) / GRID);
+        for (let r = pMinR; r <= pMaxR; r += 1) {
+          for (let c = pMinC; c <= pMaxC; c += 1) {
+            const dx = c * GRID - pointerDocX;
+            const dy = r * GRID - pointerDocY;
+            const dist = Math.hypot(dx, dy);
+            if (dist < FIELD_RADIUS && dist > 0.5) {
+              getOrCreateNode(`${c},${r}`);
+            }
+          }
         }
       }
 
-      if (advance) {
+      for (const w of shockwaves) {
+        const wMinC = Math.floor((w.x - w.r - 36) / GRID);
+        const wMaxC = Math.ceil((w.x + w.r + 36) / GRID);
+        const wMinR = Math.floor((w.y - w.r - 36) / GRID);
+        const wMaxR = Math.ceil((w.y + w.r + 36) / GRID);
+        for (let r = wMinR; r <= wMaxR; r += 1) {
+          for (let c = wMinC; c <= wMaxC; c += 1) {
+            const dist = Math.hypot(c * GRID - w.x, r * GRID - w.y);
+            if (Math.abs(dist - w.r) < 34) {
+              getOrCreateNode(`${c},${r}`);
+            }
+          }
+        }
+      }
+
+      const stiffness = 0.16;
+      const damping = 0.76;
+
+      for (const [key, n] of activeNodes) {
+        const [cStr, rStr] = key.split(",");
+        const ox = Number(cStr) * GRID;
+        const oy = Number(rStr) * GRID;
+        let targetDx = 0;
+        let targetDy = 0;
+        let targetEnergy = 0;
+
+        if (pointer.active) {
+          const dx = ox - pointerDocX;
+          const dy = oy - pointerDocY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < FIELD_RADIUS && dist > 0.5) {
+            const t = 1 - dist / FIELD_RADIUS;
+            const f = t * t;
+            targetDx = (dx / dist) * f * MAX_PUSH;
+            targetDy = (dy / dist) * f * MAX_PUSH;
+            n.vx += pointer.vx * f * 0.025;
+            n.vy += pointer.vy * f * 0.025;
+            targetEnergy = Math.min(1, f * 1.35);
+          }
+        }
+
         for (const w of shockwaves) {
-          const dx = n.ox - w.x;
-          const dy = n.oy - w.y;
+          const dx = ox - w.x;
+          const dy = oy - w.y;
           const dist = Math.hypot(dx, dy);
           const delta = Math.abs(dist - w.r);
           if (delta < 34 && dist > 0.5) {
             const impulse = (1 - delta / 34) * w.alpha;
-            n.vx += (dx / dist) * impulse * 5.2;
-            n.vy += (dy / dist) * impulse * 5.2;
+            n.vx += (dx / dist) * impulse * 5;
+            n.vy += (dy / dist) * impulse * 5;
             targetEnergy = Math.max(targetEnergy, impulse);
           }
         }
 
-        n.vx = (n.vx + (targetX - n.x) * stiffness) * damping;
-        n.vy = (n.vy + (targetY - n.y) * stiffness) * damping;
-        n.x += n.vx;
-        n.y += n.vy;
+        n.vx = (n.vx + (targetDx - n.dx) * stiffness) * damping;
+        n.vy = (n.vy + (targetDy - n.dy) * stiffness) * damping;
+        n.dx += n.vx;
+        n.dy += n.vy;
         n.energy += (targetEnergy - n.energy) * 0.18;
 
         if (
-          Math.abs(n.x - n.ox) > 0.08 ||
-          Math.abs(n.y - n.oy) > 0.08 ||
-          Math.abs(n.vx) > 0.04 ||
-          Math.abs(n.vy) > 0.04 ||
-          n.energy > 0.02
+          Math.abs(n.dx) < 0.08 &&
+          Math.abs(n.dy) < 0.08 &&
+          Math.abs(n.vx) < 0.04 &&
+          Math.abs(n.vy) < 0.04 &&
+          n.energy < 0.02 &&
+          targetEnergy === 0
         ) {
-          moving = true;
+          activeNodes.delete(key);
         } else {
-          n.x = n.ox;
-          n.y = n.oy;
-          n.vx = 0;
-          n.vy = 0;
-          n.energy = 0;
+          moving = true;
         }
       }
+    }
 
-      const disp = Math.hypot(n.x - n.ox, n.y - n.oy);
-      if (disp > 2.5) {
+    // Draw all visible grid-intersection square pixels
+    ctx.fillStyle = palette.rest;
+    for (let r = minRow; r <= maxRow; r += 1) {
+      const restY = r * GRID - scrollY + 0.5;
+      for (let c = minCol; c <= maxCol; c += 1) {
+        const restX = c * GRID - scrollX + 0.5;
+        const n = activeNodes.get(`${c},${r}`);
+        if (!n) {
+          ctx.fillRect(Math.round(restX - 1.5), Math.round(restY - 1.5), 3, 3);
+        }
+      }
+    }
+
+    // Draw energized/displaced nodes on top with anchor dots
+    for (const [key, n] of activeNodes) {
+      const [cStr, rStr] = key.split(",");
+      const restX = Number(cStr) * GRID - scrollX + 0.5;
+      const restY = Number(rStr) * GRID - scrollY + 0.5;
+      if (restX < -GRID || restX > width + GRID || restY < -GRID || restY > height + GRID) continue;
+
+      if (Math.hypot(n.dx, n.dy) > 2.5) {
         ctx.fillStyle = palette.anchor;
-        ctx.fillRect(Math.round(n.ox - 1), Math.round(n.oy - 1), 2, 2);
+        ctx.fillRect(Math.round(restX - 1), Math.round(restY - 1), 2, 2);
       }
 
       const size = Math.round(3 + n.energy * 3);
       const half = size * 0.5;
-      if (n.energy > 0.55) {
-        ctx.fillStyle = palette.hot;
-      } else if (n.energy > 0.18) {
-        ctx.fillStyle = palette.mid;
-      } else {
-        ctx.fillStyle = palette.rest;
-      }
-      ctx.fillRect(Math.round(n.x - half), Math.round(n.y - half), size, size);
+      ctx.fillStyle = n.energy > 0.55 ? palette.hot : n.energy > 0.18 ? palette.mid : palette.rest;
+      ctx.fillRect(Math.round(restX + n.dx - half), Math.round(restY + n.dy - half), size, size);
     }
 
     return moving;
@@ -338,7 +393,7 @@ function initPixelField() {
       return;
     }
     const moving = drawFrame(true);
-    if (moving) {
+    if (moving || pointer.active) {
       rafId = window.requestAnimationFrame(loop);
     } else {
       rafId = null;
@@ -357,37 +412,36 @@ function initPixelField() {
     }
   }
 
-  hero.addEventListener("pointermove", (event) => {
-    const rect = hero.getBoundingClientRect();
-    const nx = event.clientX - rect.left;
-    const ny = event.clientY - rect.top;
-    pointer.vx = nx - (pointer.active ? pointer.x : nx);
-    pointer.vy = ny - (pointer.active ? pointer.y : ny);
-    pointer.x = nx;
-    pointer.y = ny;
+  window.addEventListener("pointermove", (event) => {
+    pointer.vx = event.clientX - (pointer.active ? pointer.x : event.clientX);
+    pointer.vy = event.clientY - (pointer.active ? pointer.y : event.clientY);
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
     pointer.active = true;
-
     wake();
   }, { passive: true });
 
-  hero.addEventListener("pointerleave", () => {
+  document.addEventListener("pointerleave", () => {
     pointer.active = false;
     wake();
   }, { passive: true });
 
-  hero.addEventListener("pointerdown", (event) => {
+  window.addEventListener("pointerdown", (event) => {
     if (!isMotionAllowed()) return;
-    if (event.target.closest("a, button, input")) return;
-    const rect = hero.getBoundingClientRect();
+    if (event.target.closest("a, button, input, pre, code")) return;
     shockwaves.push({
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
+      x: event.clientX + window.scrollX,
+      y: event.clientY + window.scrollY,
       r: 8,
       speed: 8,
-      maxR: Math.max(width, height) * 0.65,
-      alpha: 0.9,
+      maxR: Math.max(width, height) * 0.55,
+      alpha: 0.85,
     });
     wake();
+  }, { passive: true });
+
+  window.addEventListener("scroll", () => {
+    if (rafId === null) drawFrame(false);
   }, { passive: true });
 
   window.addEventListener("resize", resize, { passive: true });
@@ -401,22 +455,13 @@ function initPixelField() {
     } else {
       stop();
       shockwaves.length = 0;
-      for (const n of nodes) {
-        n.x = n.ox;
-        n.y = n.oy;
-        n.vx = 0;
-        n.vy = 0;
-        n.energy = 0;
-      }
+      activeNodes.clear();
       drawFrame(false);
     }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      stop();
-    } else {
-      wake();
-    }
+    if (document.hidden) stop();
+    else wake();
   });
 
   resize();
@@ -533,11 +578,13 @@ function initRepoFilters() {
   }
 }
 
-function initCopyButtons() {
-  const buttons = Array.from(document.querySelectorAll(".copy-btn"));
+function bindCopyButtons(root = document) {
+  const buttons = Array.from(root.querySelectorAll(".copy-btn"));
   const announcer = document.getElementById("copy-status");
 
   for (const btn of buttons) {
+    if (btn.dataset.copyBound === "1") continue;
+    btn.dataset.copyBound = "1";
     btn.addEventListener("click", async () => {
       const text = btn.dataset.copy;
       if (!text || !navigator.clipboard) return;
@@ -579,17 +626,11 @@ function updateStarCounts(repos) {
 
 async function hydrateLiveRepoStats() {
   if (!document.querySelector("[data-repo-stars]")) return;
-  try {
-    const cachedRaw = sessionStorage.getItem(STATS_CACHE_KEY);
-    if (cachedRaw) {
-      const cached = JSON.parse(cachedRaw);
-      if (cached && typeof cached.ts === "number" && Date.now() - cached.ts < STATS_TTL_MS) {
-        updateStarCounts(cached.repos);
-        return;
-      }
-    }
-  } catch {
-    // Proceed without cache if sessionStorage is unavailable.
+
+  const cached = getSessionJSON(STATS_CACHE_KEY, STATS_TTL_MS);
+  if (cached) {
+    updateStarCounts(cached);
+    return;
   }
 
   try {
@@ -600,16 +641,134 @@ async function hydrateLiveRepoStats() {
     const repos = await response.json();
     updateStarCounts(repos);
 
-    try {
-      const compact = Array.isArray(repos)
-        ? repos.map((r) => ({ name: r.name, stargazers_count: r.stargazers_count }))
-        : [];
-      sessionStorage.setItem(STATS_CACHE_KEY, JSON.stringify({ ts: Date.now(), repos: compact }));
-    } catch {
-      // Ignore cache write errors.
+    const compact = Array.isArray(repos)
+      ? repos.map((r) => ({ name: r.name, stargazers_count: r.stargazers_count }))
+      : [];
+    setSessionJSON(STATS_CACHE_KEY, compact);
+  } catch {
+    // Keep pre-rendered baseline stars when offline or rate-limited.
+  }
+}
+
+function updateVersions(versionMap) {
+  if (!versionMap || typeof versionMap !== "object") return;
+  const targets = document.querySelectorAll("[data-repo-version]");
+  for (const el of targets) {
+    const repo = el.getAttribute("data-repo-version");
+    const tag = repo ? versionMap[repo] : null;
+    if (tag) el.textContent = tag;
+  }
+}
+
+async function fetchLatestTag(repo) {
+  const headers = { Accept: "application/vnd.github+json" };
+  try {
+    const res = await fetch(`https://api.github.com/repos/BlackbirdWorks/${repo}/releases/latest`, { headers });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.tag_name === "string" && data.tag_name) return data.tag_name;
+    }
+    if (res.status === 404) {
+      const tagRes = await fetch(`https://api.github.com/repos/BlackbirdWorks/${repo}/tags?per_page=1`, { headers });
+      if (tagRes.ok) {
+        const tags = await tagRes.json();
+        if (Array.isArray(tags) && tags[0] && typeof tags[0].name === "string") return tags[0].name;
+      }
     }
   } catch {
-    // Keep pre-rendered baseline metadata if offline or rate-limited.
+    // Keep baseline version.
+  }
+  return null;
+}
+
+async function hydrateLiveVersions() {
+  const els = Array.from(document.querySelectorAll("[data-repo-version]"));
+  if (!els.length) return;
+
+  const needed = Array.from(new Set(els.map((el) => el.getAttribute("data-repo-version")).filter(Boolean)));
+  const cached = getSessionJSON(VERSIONS_CACHE_KEY, VERSIONS_TTL_MS) || {};
+  updateVersions(cached);
+
+  const missing = needed.filter((repo) => !cached[repo]);
+  if (!missing.length) return;
+
+  const results = await Promise.all(
+    missing.map(async (repo) => [repo, await fetchLatestTag(repo)])
+  );
+
+  const next = { ...cached };
+  let changed = false;
+  for (const [repo, tag] of results) {
+    if (tag) {
+      next[repo] = tag;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    updateVersions(next);
+    setSessionJSON(VERSIONS_CACHE_KEY, next);
+  }
+}
+
+async function hydrateLiveReadme() {
+  const container = document.getElementById("readme-content");
+  if (!container) return;
+  const repo = container.getAttribute("data-readme-repo");
+  if (!repo) return;
+
+  const statusEl = document.getElementById("doc-source-status");
+  const cacheKey = `bbw_readme_v1_${repo}`;
+  let markdown = getSessionJSON(cacheKey, README_TTL_MS);
+
+  if (!markdown) {
+    try {
+      const res = await fetch(`https://raw.githubusercontent.com/BlackbirdWorks/${repo}/HEAD/README.md`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      markdown = await res.text();
+      setSessionJSON(cacheKey, markdown);
+    } catch {
+      if (statusEl) statusEl.textContent = "Showing offline summary";
+      return;
+    }
+  }
+
+  try {
+    const { renderMarkdown } = await import("./markdown.js?v=11");
+    const { fragment, headings } = renderMarkdown(markdown, { repo, defaultBranch: "HEAD" });
+
+    const tocWrap = document.getElementById("doc-toc");
+    if (tocWrap) {
+      if (headings.length >= 2) {
+        const nav = document.createElement("nav");
+        nav.className = "doc-toc-nav";
+        nav.setAttribute("aria-label", "On this page");
+        const title = document.createElement("span");
+        title.className = "doc-toc-title";
+        title.textContent = "On this page";
+        const ul = document.createElement("ul");
+        ul.setAttribute("role", "list");
+        for (const h of headings) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = `#${h.id}`;
+          a.textContent = h.text;
+          li.appendChild(a);
+          ul.appendChild(li);
+        }
+        nav.append(title, ul);
+        tocWrap.replaceChildren(nav);
+        tocWrap.hidden = false;
+      } else {
+        tocWrap.hidden = true;
+      }
+    }
+
+    container.replaceChildren(fragment);
+    bindCopyButtons(container);
+    if (statusEl) statusEl.textContent = "Synced live from README.md";
+  } catch {
+    if (statusEl) statusEl.textContent = "Showing offline summary";
   }
 }
 
@@ -618,5 +777,7 @@ initMotionToggle();
 initPixelField();
 initCardSpotlights();
 initRepoFilters();
-initCopyButtons();
+bindCopyButtons();
 hydrateLiveRepoStats();
+hydrateLiveVersions();
+hydrateLiveReadme();

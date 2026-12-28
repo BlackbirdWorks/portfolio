@@ -22,10 +22,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../styles.css?v=10">
-  <script type="module" src="../../app.js?v=10"></script>
+  <link rel="stylesheet" href="../../styles.css?v=11">
+  <script type="module" src="../../app.js?v=11"></script>
 </head>
 <body>
+  <canvas id="aero-canvas" class="aero-canvas" aria-hidden="true"></canvas>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <div class="ambient-glow" aria-hidden="true"></div>
@@ -112,7 +113,10 @@
         <ul role="list" class="badge-list">
           <li><span class="badge badge-origin">Original</span></li>
           <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-          <li><span class="badge badge-version">v0.2.5</span></li>
+          <li><span class="badge badge-version" data-repo-version="toolkit">v0.2.5</span></li>
+          <li><span class="star-pill" aria-label="GitHub stars"><svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+              <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
+            </svg> <span data-repo-stars="toolkit">0</span></span></li>
         </ul>
       </div>
       <p class="hero-lead">
@@ -134,6 +138,14 @@
       </div>
     </header>
 
+    <div class="doc-source-bar">
+      <span id="doc-source-status">Loading latest README.md from GitHub&hellip;</span>
+      <a href="https://github.com/BlackbirdWorks/toolkit/blob/HEAD/README.md" target="_blank" rel="noopener noreferrer">View README.md on GitHub</a>
+    </div>
+
+    <div id="doc-toc" hidden></div>
+
+    <article id="readme-content" class="doc-readme" data-readme-repo="toolkit">
     <section class="doc-section">
       <h2>Install &amp; GitHub Actions</h2>
       <div class="snippet-box">
@@ -222,6 +234,7 @@ go build -trimpath -o bin/toolkit ./cmd/toolkit
         </table>
       </div>
     </section>
+    </article>
 
     <nav class="doc-siblings" aria-label="More Library Docs">
       <h2>More Library Docs</h2>
