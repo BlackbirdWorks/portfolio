@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../styles.css?v=5">
-  <script type="module" src="../../app.js?v=5"></script>
+  <link rel="stylesheet" href="../../styles.css?v=6">
+  <script type="module" src="../../app.js?v=6"></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -101,7 +101,7 @@
         <ul role="list" class="badge-list">
           <li><span class="badge badge-origin">Original</span></li>
           <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-          <li><span class="badge badge-version">v1.2.4</span></li>
+          <li><span class="badge badge-version">v1.2.7</span></li>
         </ul>
       </div>
       <p class="hero-lead">
@@ -193,11 +193,13 @@ daemon:
   mode: "poll"
   interval: "5m"
   adaptive: true
+  min_interval: "5s"
 
 paths:
   - name: "loki-chunks"
     path: "/data/loki/chunks"
     archive_dir: "/data/loki/archive"
+    disk_guard_percent: 90.0
     trigger_size: "48GB"
     target_size: "40GB"
     rotation:
@@ -215,6 +217,7 @@ paths:
       <h2>More Library Docs</h2>
       <ul role="list" class="doc-sibling-list">
         <li><a href="../huma-middleware/" class="doc-sibling-link">huma-middleware</a></li>
+        <li><a href="../toolkit/" class="doc-sibling-link">toolkit</a></li>
         <li><a href="../gopowerwall/" class="doc-sibling-link">gopowerwall</a></li>
         <li><a href="../gocover-cobertura/" class="doc-sibling-link">gocover-cobertura</a></li>
       </ul>
@@ -251,8 +254,18 @@ paths:
             </a>
           </li>
           <li>
+            <a href="https://gopherstack.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
+              Gopherstack Docs
+            </a>
+          </li>
+          <li>
             <a href="https://semaphore.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
               Semaphore Docs
+            </a>
+          </li>
+          <li>
+            <a href="https://semaffore.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
+              Semaffore Docs
             </a>
           </li>
         </ul>

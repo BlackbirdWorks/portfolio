@@ -13,13 +13,13 @@
     } catch {}
   </script>
   <title>huma-middleware Docs | BlackbirdWorks</title>
-  <meta name="description" content="Router-agnostic OpenTelemetry tracing, slog logging, access logs, panic recovery, compression, and path-cleaning middleware for Huma v2.">
+  <meta name="description" content="Router-agnostic OpenTelemetry tracing, slog logging, access logs, panic recovery, compression, Prometheus metrics, CORS, nosniff, ETag, and path-cleaning middleware for Huma v2.">
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../styles.css?v=5">
-  <script type="module" src="../../app.js?v=5"></script>
+  <link rel="stylesheet" href="../../styles.css?v=6">
+  <script type="module" src="../../app.js?v=6"></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
@@ -101,13 +101,13 @@
         <ul role="list" class="badge-list">
           <li><span class="badge badge-origin">Original</span></li>
           <li><span class="badge badge-lang"><span class="lang-dot lang-dot--go" aria-hidden="true"></span>Go</span></li>
-          <li><span class="badge badge-version">v0.2.0</span></li>
+          <li><span class="badge badge-version">v0.7.0</span></li>
         </ul>
       </div>
       <p class="hero-lead">
         Router-agnostic middleware for <a href="https://huma.rocks/" target="_blank" rel="noopener noreferrer">Huma v2</a>
-        (<code>humago</code>, <code>humachi</code>, <code>humagin</code>, and others). Each middleware lives in its own
-        package so an application links only the dependencies of the ones it uses.
+        (<code>humago</code>, <code>humachi</code>, <code>humagin</code>, and others) across 10 focused packages. Each
+        middleware lives in its own package so an application links only the dependencies of the ones it uses.
       </p>
       <div class="doc-hero-actions">
         <a href="https://github.com/BlackbirdWorks/huma-middleware" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
@@ -156,7 +156,7 @@
             <tr>
               <td><code>middleware/tracing</code></td>
               <td>Huma</td>
-              <td>OpenTelemetry server spans (<code>METHOD /route/{template}</code>) and <code>otelhttp</code> HTTP metrics.</td>
+              <td>OpenTelemetry server spans (<code>METHOD /route/{template}</code>) and HTTP server request duration metrics without <code>otelhttp</code> overhead.</td>
             </tr>
             <tr>
               <td><code>middleware/logging</code></td>
@@ -178,6 +178,26 @@
               <td>Huma</td>
               <td>Content-aware <code>zstd</code>, <code>brotli</code>, and <code>gzip</code> compression (1024 B min, skips <code>text/event-stream</code> &amp; pre-compressed media).</td>
             </tr>
+            <tr>
+              <td><code>middleware/metrics</code></td>
+              <td><code>net/http</code></td>
+              <td>Prometheus request count, duration, and request/response size metrics by route with internet-safe cardinality bounds.</td>
+            </tr>
+            <tr>
+              <td><code>middleware/cors</code></td>
+              <td><code>net/http</code> &amp; Huma</td>
+              <td>Explicit-origin CORS (deny by default) with safe preflight responses.</td>
+            </tr>
+            <tr>
+              <td><code>middleware/nosniff</code></td>
+              <td><code>net/http</code> &amp; Huma</td>
+              <td>Sets <code>X-Content-Type-Options: nosniff</code> on every response.</td>
+            </tr>
+            <tr>
+              <td><code>middleware/etag</code></td>
+              <td>Helpers &amp; Huma</td>
+              <td>Strong body ETags, RFC 9110 weak <code>If-None-Match</code> matching, and GET/HEAD 304 validation.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -188,7 +208,7 @@
       <div class="snippet-box">
         <div class="snippet-header">
           <span id="huma-example-label" class="snippet-label">Go</span>
-          <button type="button" class="copy-btn" data-copy="api.UseMiddleware(tracing.New(), recovery.New(), logging.New(), accesslog.New(), compression.New())">
+          <button type="button" class="copy-btn" data-copy="api.UseMiddleware(tracing.New(), recovery.New(), logging.New(), accesslog.New(), compression.New(), nosniff.New())">
             Copy <span class="visually-hidden">huma-middleware usage snippet</span>
           </button>
         </div>
@@ -200,6 +220,7 @@ api.UseMiddleware(
   logging.New(),
   accesslog.New(),
   compression.New(),
+  nosniff.New(),
 )
 handler := cleanpath.Handler(mux) // wrap before routing</code></pre>
       </div>
@@ -208,8 +229,9 @@ handler := cleanpath.Handler(mux) // wrap before routing</code></pre>
     <nav class="doc-siblings" aria-label="More Library Docs">
       <h2>More Library Docs</h2>
       <ul role="list" class="doc-sibling-list">
-        <li><a href="../loki-prune/" class="doc-sibling-link">loki-prune</a></li>
+        <li><a href="../toolkit/" class="doc-sibling-link">toolkit</a></li>
         <li><a href="../gopowerwall/" class="doc-sibling-link">gopowerwall</a></li>
+        <li><a href="../loki-prune/" class="doc-sibling-link">loki-prune</a></li>
         <li><a href="../gocover-cobertura/" class="doc-sibling-link">gocover-cobertura</a></li>
       </ul>
     </nav>
@@ -245,8 +267,18 @@ handler := cleanpath.Handler(mux) // wrap before routing</code></pre>
             </a>
           </li>
           <li>
+            <a href="https://gopherstack.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
+              Gopherstack Docs
+            </a>
+          </li>
+          <li>
             <a href="https://semaphore.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
               Semaphore Docs
+            </a>
+          </li>
+          <li>
+            <a href="https://semaffore.blackbirdworks.dev/" target="_blank" rel="noopener noreferrer">
+              Semaffore Docs
             </a>
           </li>
         </ul>

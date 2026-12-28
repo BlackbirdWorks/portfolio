@@ -658,7 +658,7 @@ h1 {
 /* Featured Grid & Container Query */
 .featured-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 1.25rem;
 }
 
@@ -761,6 +761,10 @@ h1 {
 
 .lang-dot--js {
   background-color: #eab308;
+}
+
+.lang-dot--rust {
+  background-color: #dea584;
 }
 
 .star-pill {

@@ -1,6 +1,6 @@
 const STORAGE_KEY = "color-scheme";
 const GITHUB_ORG_REPOS_URL = "https://api.github.com/orgs/BlackbirdWorks/repos?per_page=100&type=public";
-const STATS_CACHE_KEY = "bbw_repo_stats_v1";
+const STATS_CACHE_KEY = "bbw_repo_stats_v2";
 const STATS_TTL_MS = 15 * 60 * 1000;
 
 function getMetaScheme() {
@@ -88,6 +88,8 @@ function initRepoFilters() {
         return card.dataset.origin === "original";
       case "go":
         return card.dataset.lang === "go";
+      case "rust":
+        return card.dataset.lang === "rust";
       case "pages":
         return card.dataset.hasPages === "true";
       case "fork":
