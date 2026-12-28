@@ -407,6 +407,11 @@ body {
   border-radius: var(--radius-sm);
 }
 
+.brand-tld {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .site-nav {
   margin-inline-start: auto;
 }
