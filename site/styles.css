@@ -455,25 +455,27 @@ body {
 .motion-toggle {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-inline-size: 38px;
   min-block-size: 38px;
-  padding-block: 0.35rem;
-  padding-inline: 0.72rem;
+  padding: 0.4rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background-color: var(--bg-elevated);
   color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.82rem;
-  font-weight: 500;
   cursor: pointer;
-  white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .motion-toggle:hover {
-  border-color: var(--border-strong);
+  border-color: var(--brand);
   color: var(--text);
   background-color: var(--bg-subtle);
+}
+
+.motion-icon[hidden] {
+  display: none;
 }
 
 /* Two-state color-scheme toggle driven by --resolved-scheme */

@@ -131,11 +131,14 @@ function initMotionToggle() {
 
   function syncButton() {
     if (!btn) return;
-    const labelEl = btn.querySelector(".motion-label");
     const active = isMotionAllowed();
-    if (labelEl) {
-      labelEl.textContent = active ? "Pause effects" : "Play effects";
-    }
+    const label = active ? "Pause effects" : "Play effects";
+    const pauseIcon = btn.querySelector(".motion-icon--pause");
+    const playIcon = btn.querySelector(".motion-icon--play");
+    if (pauseIcon) pauseIcon.toggleAttribute("hidden", !active);
+    if (playIcon) playIcon.toggleAttribute("hidden", active);
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
   }
 
   syncButton();
@@ -149,6 +152,17 @@ function initMotionToggle() {
       window.dispatchEvent(new CustomEvent("bbw-motion-change", { detail: { active: next === "active" } }));
     });
   }
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== MOTION_KEY) return;
+    if (event.newValue === "paused" || event.newValue === "active") {
+      document.documentElement.dataset.motion = event.newValue;
+    } else {
+      document.documentElement.dataset.motion = reducedMotionQuery.matches ? "paused" : "active";
+    }
+    syncButton();
+    window.dispatchEvent(new CustomEvent("bbw-motion-change", { detail: { active: isMotionAllowed() } }));
+  });
 
   reducedMotionQuery.addEventListener("change", () => {
     if (!getStoredValue(MOTION_KEY)) {
@@ -168,7 +182,7 @@ function initPixelField() {
 
   const GRID = 48;
   const FIELD_RADIUS = 180;
-  const MAX_PUSH = 26;
+  const MAX_PUSH = 20;
 
   let width = 0;
   let height = 0;
@@ -177,7 +191,7 @@ function initPixelField() {
 
   const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
   const shockwaves = [];
-  // Sparse map of displaced/energized document-space nodes: "col,row" -> { dx, dy, vx, vy, energy }
+  // Sparse map of rail-locked document-space nodes: "col,row" -> { axis, offset, vel, energy }
   const activeNodes = new Map();
 
   function readPalette() {
@@ -191,11 +205,11 @@ function initPixelField() {
           wave: "rgba(17, 22, 29, 0.42)",
         }
       : {
-          rest: "rgba(147, 161, 176, 0.26)",
-          mid: "rgba(45, 212, 191, 0.85)",
-          hot: "rgba(245, 158, 11, 0.96)",
-          anchor: "rgba(147, 161, 176, 0.24)",
-          wave: "rgba(245, 158, 11, 0.42)",
+          rest: "rgba(147, 161, 176, 0.20)",
+          mid: "rgba(78, 168, 158, 0.56)",
+          hot: "rgba(214, 152, 62, 0.70)",
+          anchor: "rgba(147, 161, 176, 0.18)",
+          wave: "rgba(214, 152, 62, 0.28)",
         };
   }
 
@@ -209,12 +223,13 @@ function initPixelField() {
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawFrame(false);
+    if (pointer.active) wake();
   }
 
   function getOrCreateNode(key) {
     let n = activeNodes.get(key);
     if (!n) {
-      n = { dx: 0, dy: 0, vx: 0, vy: 0, energy: 0 };
+      n = { axis: null, offset: 0, vel: 0, energy: 0 };
       activeNodes.set(key, n);
     }
     return n;
@@ -300,8 +315,8 @@ function initPixelField() {
         const [cStr, rStr] = key.split(",");
         const ox = Number(cStr) * GRID;
         const oy = Number(rStr) * GRID;
-        let targetDx = 0;
-        let targetDy = 0;
+        let wantAxis = null;
+        let wantOffset = 0;
         let targetEnergy = 0;
 
         if (pointer.active) {
@@ -311,11 +326,13 @@ function initPixelField() {
           if (dist < FIELD_RADIUS && dist > 0.5) {
             const t = 1 - dist / FIELD_RADIUS;
             const f = t * t;
-            targetDx = (dx / dist) * f * MAX_PUSH;
-            targetDy = (dy / dist) * f * MAX_PUSH;
-            n.vx += pointer.vx * f * 0.025;
-            n.vy += pointer.vy * f * 0.025;
+            wantAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+            const comp = wantAxis === "x" ? dx : dy;
+            wantOffset = Math.sign(comp) * f * MAX_PUSH;
             targetEnergy = Math.min(1, f * 1.35);
+            if (n.axis === null || n.axis === wantAxis) {
+              n.vel += (wantAxis === "x" ? pointer.vx : pointer.vy) * f * 0.02;
+            }
           }
         }
 
@@ -326,23 +343,48 @@ function initPixelField() {
           const delta = Math.abs(dist - w.r);
           if (delta < 34 && dist > 0.5) {
             const impulse = (1 - delta / 34) * w.alpha;
-            n.vx += (dx / dist) * impulse * 5;
-            n.vy += (dy / dist) * impulse * 5;
+            const waveAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+            if (wantAxis === null) wantAxis = waveAxis;
+            if (n.axis === null) n.axis = waveAxis;
+            if (n.axis === waveAxis) {
+              const comp = waveAxis === "x" ? dx : dy;
+              n.vel += Math.sign(comp) * impulse * 4.5;
+            }
             targetEnergy = Math.max(targetEnergy, impulse);
           }
         }
 
-        n.vx = (n.vx + (targetDx - n.dx) * stiffness) * damping;
-        n.vy = (n.vy + (targetDy - n.dy) * stiffness) * damping;
-        n.dx += n.vx;
-        n.dy += n.vy;
+        if (n.axis === null && wantAxis !== null) {
+          n.axis = wantAxis;
+        }
+
+        if (wantAxis !== null && n.axis !== wantAxis) {
+          // Return smoothly to intersection before switching rails
+          n.vel = (n.vel + (0 - n.offset) * 0.28) * 0.72;
+          n.offset += n.vel;
+          if (Math.abs(n.offset) < 0.75) {
+            n.offset = 0;
+            n.vel = 0;
+            n.axis = wantAxis;
+          }
+        } else {
+          n.vel = (n.vel + (wantOffset - n.offset) * stiffness) * damping;
+          n.offset += n.vel;
+        }
+
+        if (n.offset > MAX_PUSH) {
+          n.offset = MAX_PUSH;
+          n.vel *= -0.2;
+        } else if (n.offset < -MAX_PUSH) {
+          n.offset = -MAX_PUSH;
+          n.vel *= -0.2;
+        }
+
         n.energy += (targetEnergy - n.energy) * 0.18;
 
         if (
-          Math.abs(n.dx) < 0.08 &&
-          Math.abs(n.dy) < 0.08 &&
-          Math.abs(n.vx) < 0.04 &&
-          Math.abs(n.vy) < 0.04 &&
+          Math.abs(n.offset) < 0.08 &&
+          Math.abs(n.vel) < 0.04 &&
           n.energy < 0.02 &&
           targetEnergy === 0
         ) {
@@ -366,22 +408,24 @@ function initPixelField() {
       }
     }
 
-    // Draw energized/displaced nodes on top with anchor dots
+    // Draw energized/rail-displaced nodes on top with anchor dots
     for (const [key, n] of activeNodes) {
       const [cStr, rStr] = key.split(",");
       const restX = Number(cStr) * GRID - scrollX + 0.5;
       const restY = Number(rStr) * GRID - scrollY + 0.5;
       if (restX < -GRID || restX > width + GRID || restY < -GRID || restY > height + GRID) continue;
 
-      if (Math.hypot(n.dx, n.dy) > 2.5) {
+      if (Math.abs(n.offset) > 2.5) {
         ctx.fillStyle = palette.anchor;
         ctx.fillRect(Math.round(restX - 1), Math.round(restY - 1), 2, 2);
       }
 
+      const drawX = restX + (n.axis === "x" ? n.offset : 0);
+      const drawY = restY + (n.axis === "y" ? n.offset : 0);
       const size = Math.round(3 + n.energy * 3);
       const half = size * 0.5;
       ctx.fillStyle = n.energy > 0.55 ? palette.hot : n.energy > 0.18 ? palette.mid : palette.rest;
-      ctx.fillRect(Math.round(restX + n.dx - half), Math.round(restY + n.dy - half), size, size);
+      ctx.fillRect(Math.round(drawX - half), Math.round(drawY - half), size, size);
     }
 
     return moving;
@@ -393,7 +437,7 @@ function initPixelField() {
       return;
     }
     const moving = drawFrame(true);
-    if (moving || pointer.active) {
+    if (moving) {
       rafId = window.requestAnimationFrame(loop);
     } else {
       rafId = null;
@@ -441,7 +485,10 @@ function initPixelField() {
   }, { passive: true });
 
   window.addEventListener("scroll", () => {
-    if (rafId === null) drawFrame(false);
+    if (rafId === null) {
+      drawFrame(false);
+      if (pointer.active) wake();
+    }
   }, { passive: true });
 
   window.addEventListener("resize", resize, { passive: true });
